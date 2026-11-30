@@ -25,6 +25,7 @@ const writeCachedBrand = (data) => {
       JSON.stringify({
         name: data.name || 'Katuwal Bansha',
         logo: data.logo || null,
+        donationQr: data.donationQr || null,
       })
     );
   } catch {
@@ -35,6 +36,7 @@ const writeCachedBrand = (data) => {
 const OrganizationContext = createContext({
   organization: null,
   logo: null,
+  donationQr: null,
   name: 'Katuwal Bansha',
   isLoading: false,
   refetch: () => {},
@@ -63,6 +65,7 @@ export const OrganizationProvider = ({ children }) => {
   const value = {
     organization,
     logo: organization?.logo || null,
+    donationQr: organization?.donationQr || null,
     name: organization?.name || 'Katuwal Bansha',
     isLoading,
     refetch,

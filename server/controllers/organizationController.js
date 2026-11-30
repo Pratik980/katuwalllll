@@ -150,3 +150,73 @@ export const uploadOrganizationLogo = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+export const uploadDonationQr = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: 'No QR image uploaded' });
+    }
+
+    let organization = await Organization.findOne();
+    if (!organization) {
+      organization = new Organization({
+        name: 'Katuwal Bansha',
+        donationQr: req.file.path,
+        createdBy: req.user?._id || null,
+      });
+    } else {
+      if (organization.donationQr && typeof organization.donationQr === 'string' && organization.donationQr.includes('cloudinary')) {
+        try {
+          const uploadMarker = '/upload/';
+          const markerIndex = organization.donationQr.indexOf(uploadMarker);
+          const publicId = markerIndex >= 0
+            ? organization.donationQr.slice(markerIndex + uploadMarker.length).replace(/^v\d+\//, '').replace(/\.[^.]+$/, '')
+            : organization.donationQr.split('/').pop().split('.')[0];
+          await cloudinary.uploader.destroy(publicId);
+        } catch (err) {
+          console.warn('Failed to delete old donation QR from Cloudinary:', err.message);
+        }
+      }
+      organization.donationQr = req.file.path;
+      organization.updatedBy = req.user?._id || null;
+    }
+
+    await organization.save();
+
+    if (io) io.to('role:admin').emit('organization:updated', organization);
+    res.json({ donationQr: organization.donationQr, organization });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const deleteDonationQr = async (req, res) => {
+  try {
+    const organization = await Organization.findOne();
+    if (!organization) {
+      return res.json({ donationQr: null });
+    }
+
+    if (organization.donationQr && typeof organization.donationQr === 'string' && organization.donationQr.includes('cloudinary')) {
+      try {
+        const uploadMarker = '/upload/';
+        const markerIndex = organization.donationQr.indexOf(uploadMarker);
+        const publicId = markerIndex >= 0
+          ? organization.donationQr.slice(markerIndex + uploadMarker.length).replace(/^v\d+\//, '').replace(/\.[^.]+$/, '')
+          : organization.donationQr.split('/').pop().split('.')[0];
+        await cloudinary.uploader.destroy(publicId);
+      } catch (err) {
+        console.warn('Failed to delete donation QR from Cloudinary:', err.message);
+      }
+    }
+
+    organization.donationQr = null;
+    organization.updatedBy = req.user?._id || null;
+    await organization.save();
+
+    if (io) io.to('role:admin').emit('organization:updated', organization);
+    res.json({ donationQr: null, organization });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

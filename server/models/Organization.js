@@ -14,6 +14,10 @@ const organizationSchema = new mongoose.Schema({
     type: String,
     default: null,
   },
+  donationQr: {
+    type: String,
+    default: null,
+  },
   mission: {
     type: String,
     trim: true,

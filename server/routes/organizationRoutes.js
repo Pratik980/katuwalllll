@@ -6,8 +6,10 @@ import {
   updateOrganization,
   deleteOrganization,
   uploadOrganizationLogo,
+  uploadDonationQr,
+  deleteDonationQr,
 } from '../controllers/organizationController.js';
-import { uploadSingleLogo, handleUpload } from '../middlewares/upload.js';
+import { uploadSingleLogo, uploadSingleDonationQr, handleUpload } from '../middlewares/upload.js';
 import { rateLimit } from '../middlewares/rateLimit.js';
 import { requireRole } from '../middlewares/authentication.js';
 
@@ -44,5 +46,13 @@ router.post(
   handleUpload(uploadSingleLogo),
   uploadOrganizationLogo
 );
+
+// Donation QR upload & reset endpoints
+router.post(
+  '/donation-qr',
+  handleUpload(uploadSingleDonationQr),
+  uploadDonationQr
+);
+router.delete('/donation-qr', deleteDonationQr);
 
 export default router;

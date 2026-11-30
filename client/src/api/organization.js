@@ -31,3 +31,15 @@ export const uploadLogo = async (formData) => {
   });
   return data;
 };
+
+export const uploadDonationQr = async (formData) => {
+  const { data } = await axios.post('/organization/donation-qr', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return data;
+};
+
+export const deleteDonationQr = async () => {
+  const { data } = await axios.delete('/organization/donation-qr');
+  return data;
+};

@@ -53,6 +53,16 @@ const logoStorage = new CloudinaryStorage({
   },
 });
 
+// Storage for donation QR codes (kept crisp and scannable)
+const donationQrStorage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: {
+    folder: 'donation-qr',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+    transformation: [{ width: 800, height: 800, crop: 'limit' }],
+  },
+});
+
 const fileFilter = (req, file, cb) => {
   const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
   if (allowedTypes.includes(file.mimetype)) {
@@ -111,6 +121,12 @@ export const uploadUserPhoto = multer({
   fileFilter: imageOnlyFilter,
 });
 
+export const uploadDonationQr = multer({
+  storage: donationQrStorage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+  fileFilter: imageOnlyFilter,
+});
+
 const chatImageStorage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
@@ -155,6 +171,7 @@ export const uploadSinglePhoto = uploadMemberFiles;
 export const uploadSingleDocument = uploadDocument.single('file');
 export const uploadSingleFamilyPhoto = uploadFamilyPhoto.single('familyPhoto');
 export const uploadSingleLogo = uploadLogo.single('logo');
+export const uploadSingleDonationQr = uploadDonationQr.single('qr');
 export const uploadSingleUserPhoto = uploadUserPhoto.single('photo');
 export const uploadSingleChatImage = uploadChatImage.single('file');
 
