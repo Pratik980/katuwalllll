@@ -139,11 +139,11 @@ const Layout = ({ children }) => {
         <Header toggleSidebar={toggleSidebar} />
 
         <main className="app-main">
-          <div className="app-page-wrap">
+          <div className="app-page-wrap pb-16">
             {children}
-            <Footer />
           </div>
         </main>
+        <Footer />
       </div>
     </div>
   );
