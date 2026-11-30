@@ -90,6 +90,7 @@ const QRCodeDisplay = () => {
         </p>
         
         <button
+          type="button"
           onClick={() => {
             const link = document.createElement('a');
             link.download = 'qr-code.png';

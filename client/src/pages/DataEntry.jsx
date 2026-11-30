@@ -831,7 +831,7 @@ const DataEntry = ({ member, onSuccess, onCancel }) => {
     const selectedFamily = familiesData?.data?.find(f => f._id === formData.family);
 
     return (
-      <div className="space-y-4">
+      <div className={`space-y-4 ${!selectedFamily ? 'min-h-[260px]' : ''}`}>
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
@@ -1073,7 +1073,7 @@ const DataEntry = ({ member, onSuccess, onCancel }) => {
       </div>
 
       <div className="grid grid-cols-1 gap-4">
-        <div className="dashboard-surface overflow-hidden">
+        <div className="dashboard-surface overflow-visible">
           <div className="overflow-x-auto rounded-t-xl bg-slate-50 px-3 pt-2">
             <div className="flex min-w-max gap-1">
               {tabs.map((tab, index) => (

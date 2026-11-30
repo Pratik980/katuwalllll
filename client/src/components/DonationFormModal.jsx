@@ -143,7 +143,7 @@ const DonationFormModal = ({ isOpen, onClose, donation, mode = 'create' }) => {
       title={mode === 'edit' ? t('edit_donation') : t('add_donation')}
       size="lg"
     >
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem] items-start">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-medium text-slate-700">
@@ -336,11 +336,9 @@ const DonationFormModal = ({ isOpen, onClose, donation, mode = 'create' }) => {
           </div>
         </form>
 
-        {formData.paymentMethod === 'qr' && (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <QRCodeDisplay />
-          </div>
-        )}
+        <div className="lg:sticky lg:top-0">
+          <QRCodeDisplay />
+        </div>
       </div>
     </Modal>
   );
