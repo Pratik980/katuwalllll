@@ -41,7 +41,19 @@ const GeneralSettings = ({ data, onDataChange }) => {
 
   const logoMutation = useMutation({
     mutationFn: uploadLogo,
-    onSuccess: () => {
+    onSuccess: (res) => {
+      if (res?.logo) {
+        queryClient.setQueryData(['organization'], (prev) => ({
+          ...(prev || {}),
+          logo: res.logo,
+        }));
+        try {
+          const cached = JSON.parse(localStorage.getItem('katuwal_org_brand') || '{}');
+          localStorage.setItem('katuwal_org_brand', JSON.stringify({ ...cached, logo: res.logo }));
+        } catch {
+          // ignore storage errors
+        }
+      }
       queryClient.invalidateQueries({ queryKey: ['organization'] });
       toast.success(t('logo_uploaded'));
       onDataChange();
@@ -126,7 +138,7 @@ const GeneralSettings = ({ data, onDataChange }) => {
             {logoMutation.isPending ? t('uploading') : t('upload_logo')}
             <input
               type="file"
-              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              accept="image/png,image/jpeg,image/webp"
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) handleLogoUpload(file);

@@ -4,7 +4,7 @@ import { Toaster } from 'react-hot-toast';
 import { SocketProvider } from './context/SocketContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { OrganizationProvider } from './context/OrganizationContext';
+import { OrganizationProvider, useOrganization } from './context/OrganizationContext';
 import { useLanguage } from './context/LanguageContext';
 import RequireAuth from './components/RequireAuth';
 import Layout from './layouts/Layout';
@@ -41,15 +41,25 @@ const queryClient = new QueryClient({
 const PublicOnly = ({ children }) => {
   const { user, loading } = useAuth();
   const { t } = useLanguage();
+  const { logo, name: orgName } = useOrganization();
   if (loading) {
+    const brandName = orgName || t('app_name');
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6 text-center">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-800 text-2xl font-bold text-white shadow-sm">
-          KB
-        </div>
-        <div className="mb-3 h-8 w-8 animate-spin rounded-full border-3 border-emerald-700 border-t-transparent" />
-        <h3 className="text-base font-bold text-slate-800">{t('app_name')}</h3>
-        <p className="mt-1 text-xs text-slate-500">{t('connecting_to_account')}</p>
+        {logo ? (
+          <img
+            src={logo}
+            alt={brandName}
+            className="mb-4 h-16 w-16 rounded-2xl border border-slate-200 bg-white object-contain p-1.5 shadow-sm"
+          />
+        ) : (
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-800 text-2xl font-bold text-white shadow-sm">
+            KB
+          </div>
+        )}
+        <div className="mb-3 h-7 w-7 animate-spin rounded-full border-3 border-emerald-700 border-t-transparent" />
+        <h3 className="text-base font-bold text-slate-900">{brandName}</h3>
+        <p className="mt-1 text-xs text-slate-500">{t('verifying_session')}</p>
       </div>
     );
   }
@@ -79,9 +89,9 @@ function App() {
                   <Route path="data-entry" element={<RequireAuth roles={['admin', 'staff', 'user']}><DataEntry /></RequireAuth>} />
                   <Route path="notifications" element={<Notifications />} />
                   <Route path="reports" element={<RequireAuth roles={['admin']}><Reports /></RequireAuth>} />
-                  <Route path="donations" element={<RequireAuth roles={['admin', 'staff']}><Donations /></RequireAuth>} />
+                  <Route path="donations" element={<RequireAuth roles={['admin', 'staff', 'user']}><Donations /></RequireAuth>} />
                   <Route path="chat" element={<RequireAuth roles={['admin', 'staff', 'user']}><Chat /></RequireAuth>} />
-                  <Route path="documents" element={<RequireAuth roles={['admin', 'user']}><Documents /></RequireAuth>} />
+                  <Route path="documents" element={<RequireAuth roles={['admin']}><Documents /></RequireAuth>} />
                   <Route path="backups" element={<RequireAuth roles={['admin']}><Backups /></RequireAuth>} />
                   <Route path="settings" element={<RequireAuth roles={['admin', 'staff', 'user']}><Settings /></RequireAuth>} />
                   <Route path="change-password" element={<ChangePassword />} />

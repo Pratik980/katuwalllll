@@ -12,7 +12,8 @@ const AccountProfile = () => {
   const [form, setForm] = useState({ name: user?.name || '', phone: user?.phone || '' });
   const [photo, setPhoto] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
-  const [avatarError, setAvatarError] = useState(false);
+  const [failedAvatar, setFailedAvatar] = useState('');
+  const avatarError = Boolean(user?.photo && failedAvatar === user.photo);
   const fileInputRef = useRef(null);
 
   // Clean up object URLs to avoid memory leaks
@@ -21,10 +22,6 @@ const AccountProfile = () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
-
-  useEffect(() => {
-    setAvatarError(false);
-  }, [user?.photo]);
 
   const saveProfile = useMutation({
     mutationFn: async () => (await api.put('/auth/me', form)).data.user,
@@ -71,7 +68,7 @@ const AccountProfile = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPhoto(file);
     setPreviewUrl(URL.createObjectURL(file));
-    setAvatarError(false);
+    setFailedAvatar('');
   };
 
   const handleCancelSelection = () => {
@@ -118,7 +115,7 @@ const AccountProfile = () => {
               <img
                 src={currentDisplayPhoto}
                 alt={user?.name || 'User'}
-                onError={() => setAvatarError(true)}
+                onError={() => setFailedAvatar(user?.photo || '')}
                 className={`h-20 w-20 rounded-full object-cover border-2 shadow-sm ${
                   previewUrl ? 'border-emerald-500 ring-4 ring-emerald-100' : 'border-slate-200'
                 }`}

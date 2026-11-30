@@ -19,7 +19,7 @@ const router = express.Router();
 
 // Apply rate limiting
 router.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 100 }));
-router.use(requireRole('admin', 'user'));
+router.use(requireRole('admin'));
 
 const scopeDocumentsForUser = async (req, res, next) => {
   if (req.user.role === 'admin') {

@@ -72,6 +72,9 @@ const AdminUsers = () => {
   const [staffSearch, setStaffSearch] = useState('');
   const [staffStatus, setStaffStatus] = useState('');
   const [staffPage, setStaffPage] = useState(1);
+  const [userSearch, setUserSearch] = useState('');
+  const [userStatus, setUserStatus] = useState('');
+  const [userRole, setUserRole] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState(emptyStaffForm);
   const [editingStaff, setEditingStaff] = useState(null);
@@ -79,7 +82,6 @@ const AdminUsers = () => {
   const [resetTarget, setResetTarget] = useState(null);
   const [resetForm, setResetForm] = useState({ password: '', confirm: '' });
   const [userAssignments, setUserAssignments] = useState({});
-  const [staffAssignments, setStaffAssignments] = useState({});
 
   const staffQuery = useQuery({
     queryKey: ['adminStaff', staffSearch, staffStatus, staffPage],
@@ -188,6 +190,24 @@ const AdminUsers = () => {
   const counts = staffResponse.counts || { total: 0, active: 0, inactive: 0 };
   const pagination = staffResponse.pagination || { page: 1, pages: 1, total: 0 };
   const users = usersQuery.data || [];
+  const userCounts = {
+    total: users.length,
+    active: users.filter((u) => u.isActive).length,
+    inactive: users.filter((u) => !u.isActive).length,
+  };
+  const filteredUsers = users.filter((account) => {
+    if (userStatus === 'active' && !account.isActive) return false;
+    if (userStatus === 'inactive' && account.isActive) return false;
+    if (userRole && account.role !== userRole) return false;
+    const term = userSearch.trim().toLowerCase();
+    if (!term) return true;
+    return (
+      String(account.name || '').toLowerCase().includes(term) ||
+      String(account.email || '').toLowerCase().includes(term) ||
+      String(account.phone || '').toLowerCase().includes(term) ||
+      String(account.role || '').toLowerCase().includes(term)
+    );
+  });
 
   const openCreate = () => {
     setCreateForm(emptyStaffForm);
@@ -491,121 +511,205 @@ const AdminUsers = () => {
       )}
 
       {activeTab === 'users' && (
-        <section className="rounded-lg border border-slate-200 bg-white">
-          <div className="border-b border-slate-200 px-4 py-3">
-            <h2 className="font-semibold text-slate-900">{t('registered_accounts')}</h2>
+        <section className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              { label: t('registered_accounts'), value: userCounts.total },
+              { label: t('active'), value: userCounts.active },
+              { label: t('inactive'), value: userCounts.inactive },
+            ].map((card) => (
+              <div key={card.label} className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{card.label}</p>
+                <p className="mt-1 text-xl font-semibold text-green-800">{card.value}</p>
+              </div>
+            ))}
           </div>
-          {usersQuery.isLoading || familiesQuery.isLoading || membersQuery.isLoading ? (
-            <p className="p-6 text-sm text-slate-500">{t('loading')}</p>
-          ) : usersQuery.error || familiesQuery.error || membersQuery.error ? (
-            <p role="alert" className="p-6 text-sm text-slate-700">{t('account_management_load_failed')}</p>
-          ) : users.length === 0 ? (
-            <p className="p-6 text-sm text-slate-500">{t('no_registered_accounts')}</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {users.map((account) => (
-                <article key={account._id} className="grid gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_minmax(14rem,0.8fr)_auto]">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-3">
-                      <Avatar name={account.name} photo={account.photo} />
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-slate-900">{account.name}</p>
-                        <p className="truncate text-xs text-slate-500">{account.email}</p>
-                      </div>
-                      <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-slate-600">
-                        {getRoleLabel(account.role)}
-                      </span>
-                      <StatusBadge active={account.isActive} labelActive={t('active')} labelInactive={t('inactive')} />
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      {account.phone || t('no_phone')} · {formatDate(account.createdAt)}
-                    </p>
-                  </div>
 
-                  {account.role === 'user' ? (
-                    <label className="text-xs font-medium text-slate-600">
-                      {t('linked_family_member')}
-                      <select
-                        value={userAssignments[account._id] ?? (account.linkedMember?._id || '')}
-                        onChange={(event) => setUserAssignments((previous) => ({ ...previous, [account._id]: event.target.value }))}
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                      >
-                        <option value="">{t('not_assigned')}</option>
-                        {members.map((member) => <option key={member._id} value={member._id}>{member.name} — {member.memberNumber}</option>)}
-                      </select>
-                      {userAssignments[account._id] !== undefined && (
-                        <button
-                          type="button"
-                          onClick={() => saveUsers.mutate({ id: account._id, data: { linkedMember: userAssignments[account._id] || null } })}
-                          disabled={saveUsers.isPending}
-                          className="mt-2 text-xs font-semibold text-green-800 disabled:opacity-40"
-                        >
-                          {t('save_changes')}
-                        </button>
-                      )}
-                    </label>
-                  ) : account.role === 'staff' ? (
-                    <label className="text-xs font-medium text-slate-600">
-                      {t('authorized_families')}
-                      <select
-                        multiple
-                        value={staffAssignments[account._id] ?? (account.allowedFamilies || []).map((family) => family._id)}
-                        onChange={(event) => setStaffAssignments((previous) => ({
-                          ...previous,
-                          [account._id]: Array.from(event.target.selectedOptions, (option) => option.value),
-                        }))}
-                        className="mt-1 h-24 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm"
-                      >
-                        {families.map((family) => <option key={family._id} value={family._id}>{family.familyName} ({family.familyNumber})</option>)}
-                      </select>
-                      <button
-                        type="button"
-                        disabled={saveUsers.isPending || staffAssignments[account._id] === undefined}
-                        onClick={() => saveUsers.mutate({ id: account._id, data: { allowedFamilies: staffAssignments[account._id] } })}
-                        className="mt-2 text-xs font-semibold text-green-800 disabled:opacity-40"
-                      >
-                        {t('save_family_access')}
-                      </button>
-                    </label>
-                  ) : (
-                    <p className="text-sm text-slate-500">{t('admin_account_access')}</p>
-                  )}
-
-                  <div className="flex flex-col gap-2">
-                    {account.role !== 'admin' && (
-                      <button
-                        type="button"
-                        onClick={() => openReset(account)}
-                        className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                      >
-                        {t('reset_password')}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      disabled={saveUsers.isPending}
-                      onClick={() => saveUsers.mutate({ id: account._id, data: { isActive: !account.isActive } })}
-                      className="rounded-lg border border-green-200 px-3 py-2 text-sm font-medium text-green-800 hover:bg-green-50 disabled:opacity-50"
-                    >
-                      {account.isActive ? t('deactivate') : t('activate')}
-                    </button>
-                    {account.role !== 'admin' && (
-                      <button
-                        type="button"
-                        disabled={removeAccount.isPending}
-                        onClick={() => {
-                          if (window.confirm(t('confirm_delete_account'))) removeAccount.mutate(account._id);
-                        }}
-                        className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                      >
-                        {t('delete')}
-                      </button>
-                    )}
-                  </div>
-                </article>
-              ))}
+          <div className="rounded-lg border border-slate-200 bg-white">
+            <div className="flex flex-col gap-3 border-b border-slate-200 p-4 md:flex-row md:items-center md:justify-between">
+              <label className="relative block w-full md:max-w-sm">
+                <span className="sr-only">{t('search')}</span>
+                <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={userSearch}
+                  onChange={(event) => setUserSearch(event.target.value)}
+                  placeholder={t('search_staff') || 'Search accounts...'}
+                  className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-100"
+                />
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={userRole}
+                  onChange={(event) => setUserRole(event.target.value)}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-100"
+                  aria-label="Role"
+                >
+                  <option value="">All Roles</option>
+                  <option value="user">{t('role_user') || 'User'}</option>
+                  <option value="staff">{t('role_staff') || 'Staff'}</option>
+                  <option value="admin">{t('role_admin') || 'Admin'}</option>
+                </select>
+                <select
+                  value={userStatus}
+                  onChange={(event) => setUserStatus(event.target.value)}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-100"
+                  aria-label={t('account_status')}
+                >
+                  <option value="">{t('all_status')}</option>
+                  <option value="active">{t('active')}</option>
+                  <option value="inactive">{t('inactive')}</option>
+                </select>
+                <span className="text-xs text-slate-500">
+                  {t('registered_accounts')}: {filteredUsers.length}
+                </span>
+              </div>
             </div>
-          )}
+
+            {usersQuery.isLoading || familiesQuery.isLoading || membersQuery.isLoading ? (
+              <p className="p-6 text-sm text-slate-500">{t('loading')}</p>
+            ) : usersQuery.error || familiesQuery.error || membersQuery.error ? (
+              <p role="alert" className="p-6 text-sm text-slate-700">{t('account_management_load_failed')}</p>
+            ) : filteredUsers.length === 0 ? (
+              <div className="p-10 text-center">
+                <UsersIcon className="mx-auto h-10 w-10 text-green-700" />
+                <p className="mt-3 text-sm font-medium text-slate-700">{t('no_registered_accounts')}</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-[920px] w-full text-left text-sm">
+                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">{t('full_name')}</th>
+                      <th className="px-4 py-3 font-medium">{t('email')}</th>
+                      <th className="px-4 py-3 font-medium">{t('phone')}</th>
+                      <th className="px-4 py-3 font-medium">{t('account_status')}</th>
+                      <th className="px-4 py-3 font-medium">{t('linked_family_member')}</th>
+                      <th className="px-4 py-3 font-medium">{t('created_date')}</th>
+                      <th className="px-4 py-3 text-right font-medium">{t('actions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredUsers.map((account) => (
+                      <tr key={account._id} className="align-middle hover:bg-green-50/40">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <Avatar name={account.name} photo={account.photo} />
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-slate-900">{account.name}</p>
+                              <p className="text-xs text-slate-500">{getRoleLabel(account.role)}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-slate-700">{account.email}</td>
+                        <td className="px-4 py-3 text-slate-700">{account.phone || '—'}</td>
+                        <td className="px-4 py-3">
+                          <StatusBadge active={account.isActive} labelActive={t('active')} labelInactive={t('inactive')} />
+                        </td>
+                        <td className="px-4 py-3 min-w-[14rem]">
+                          {account.role === 'user' ? (
+                            <div className="flex items-center gap-2">
+                              <select
+                                value={userAssignments[account._id] ?? (account.linkedMember?._id || '')}
+                                onChange={(event) => setUserAssignments((previous) => ({ ...previous, [account._id]: event.target.value }))}
+                                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-100"
+                              >
+                                <option value="">{t('not_assigned')}</option>
+                                {members.map((member) => (
+                                  <option key={member._id} value={member._id}>
+                                    {member.name} — {member.memberNumber}
+                                  </option>
+                                ))}
+                              </select>
+                              {userAssignments[account._id] !== undefined && (
+                                <button
+                                  type="button"
+                                  onClick={() => saveUsers.mutate({ id: account._id, data: { linkedMember: userAssignments[account._id] || null } })}
+                                  disabled={saveUsers.isPending}
+                                  className="shrink-0 rounded-md bg-green-700 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-green-800 disabled:opacity-40"
+                                >
+                                  {t('save_changes')}
+                                </button>
+                              )}
+                            </div>
+                          ) : account.role === 'staff' ? (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {(account.allowedFamilies || []).length > 0 ? (
+                                (account.allowedFamilies || []).map((family) => (
+                                  <span
+                                    key={family._id || family}
+                                    className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 border border-emerald-200/70"
+                                  >
+                                    {family.familyName || family}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-xs text-slate-400">{t('not_assigned')}</span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                              {t('admin_account_access')}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-slate-600">{formatDate(account.createdAt)}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1">
+                            {account.role === 'staff' && (
+                              <button
+                                type="button"
+                                onClick={() => openEdit(account)}
+                                className="rounded-md p-2 text-slate-600 hover:bg-green-50 hover:text-green-800"
+                                title={t('edit_staff')}
+                                aria-label={t('edit_staff')}
+                              >
+                                <PencilSquareIcon className="h-4 w-4" />
+                              </button>
+                            )}
+                            {account.role !== 'admin' && (
+                              <button
+                                type="button"
+                                onClick={() => openReset(account)}
+                                className="rounded-md p-2 text-slate-600 hover:bg-green-50 hover:text-green-800"
+                                title={t('reset_password')}
+                                aria-label={t('reset_password')}
+                              >
+                                <KeyIcon className="h-4 w-4" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={saveUsers.isPending}
+                              onClick={() => saveUsers.mutate({ id: account._id, data: { isActive: !account.isActive } })}
+                              className="rounded-md p-2 text-slate-600 hover:bg-green-50 hover:text-green-800 disabled:opacity-50"
+                              title={account.isActive ? t('deactivate') : t('activate')}
+                              aria-label={account.isActive ? t('deactivate') : t('activate')}
+                            >
+                              <PowerIcon className="h-4 w-4" />
+                            </button>
+                            {account.role !== 'admin' && (
+                              <button
+                                type="button"
+                                disabled={removeAccount.isPending}
+                                onClick={() => {
+                                  if (window.confirm(t('confirm_delete_account'))) removeAccount.mutate(account._id);
+                                }}
+                                className="rounded-md p-2 text-slate-600 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                                title={t('delete')}
+                                aria-label={t('delete')}
+                              >
+                                <TrashIcon className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </section>
       )}
 

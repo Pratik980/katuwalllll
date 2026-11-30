@@ -15,7 +15,7 @@ import { requireRole } from '../middlewares/authentication.js';
 
 const router = express.Router();
 
-router.use(requireRole('admin', 'staff'));
+router.use(requireRole('admin', 'staff', 'user'));
 
 // Admin-only financial/management routes (must be before /:id)
 router.get('/stats', requireRole('admin'), getDonationStats);

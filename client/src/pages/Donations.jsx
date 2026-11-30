@@ -37,7 +37,7 @@ const Donations = () => {
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const isAdmin = user?.role === 'admin';
-  const canUseDonations = ['admin', 'staff'].includes(user?.role);
+  const canUseDonations = ['admin', 'staff', 'user'].includes(user?.role);
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState(emptyFilters);
   const [isFormOpen, setIsFormOpen] = useState(false);

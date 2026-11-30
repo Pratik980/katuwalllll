@@ -2,12 +2,16 @@ import { useState, useEffect } from 'react';
 import { Navigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useOrganization } from '../context/OrganizationContext';
 
 const RequireAuth = ({ children, roles }) => {
   const { user, loading } = useAuth();
   const { t } = useLanguage();
+  const { logo, name: orgName } = useOrganization();
   const location = useLocation();
   const [tookLong, setTookLong] = useState(false);
+  const [failedLogo, setFailedLogo] = useState('');
+  const logoError = Boolean(logo && failedLogo === logo);
 
   useEffect(() => {
     let timer;
@@ -18,13 +22,23 @@ const RequireAuth = ({ children, roles }) => {
   }, [loading]);
 
   if (loading) {
+    const brandName = orgName || t('app_name');
     return (
       <div className="flex min-h-screen animate-fadeIn flex-col items-center justify-center bg-slate-50 p-6 text-center">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-800 text-2xl font-bold text-white shadow-sm">
-          KB
-        </div>
-        <div className="mb-3 h-8 w-8 animate-spin rounded-full border-3 border-emerald-700 border-t-transparent" />
-        <h3 className="text-base font-bold text-slate-800">{t('connecting_to_account')}</h3>
+        {logo && !logoError ? (
+          <img
+            src={logo}
+            alt={brandName}
+            onError={() => setFailedLogo(logo)}
+            className="mb-4 h-16 w-16 rounded-2xl border border-slate-200 bg-white object-contain p-1.5 shadow-sm"
+          />
+        ) : (
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-800 text-2xl font-bold text-white shadow-sm">
+            KB
+          </div>
+        )}
+        <div className="mb-3 h-7 w-7 animate-spin rounded-full border-3 border-emerald-700 border-t-transparent" />
+        <h3 className="text-base font-bold text-slate-900">{brandName}</h3>
         <p className="mt-1 max-w-sm text-xs text-slate-500">{t('verifying_session')}</p>
 
         {tookLong && (

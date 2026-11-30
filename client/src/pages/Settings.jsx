@@ -796,8 +796,8 @@ const Settings = () => {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-80px)] flex-col bg-gray-50 md:flex-row">
-      <nav className="w-full flex-shrink-0 overflow-y-auto border-b border-gray-200 bg-white md:w-64 md:border-b-0 md:border-r">
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-gray-50 shadow-xs md:h-[calc(100dvh-11rem)] md:flex-row">
+      <nav className="w-full flex-shrink-0 border-b border-gray-200 bg-white md:w-64 md:overflow-y-auto md:border-b-0 md:border-r">
         <div className="p-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-slate-900">{t('settings')}</h2>
         </div>
@@ -832,8 +832,8 @@ const Settings = () => {
         </div>
       </nav>
 
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-4xl mx-auto p-4 md:p-6 pb-32">
+      <div className="min-w-0 flex-1 md:overflow-y-auto">
+        <div className="mx-auto max-w-4xl p-4 pb-16 md:p-6">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-900">
               {navItems.find(item => item.id === activeSection)?.label}

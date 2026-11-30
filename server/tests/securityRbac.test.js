@@ -232,7 +232,12 @@ test('admin can reach administration', async () => {
 test('financial reads and backups are limited to their allowed roles', async () => {
   await loginAs(user.email);
   const userDonations = await request('GET', '/donations');
-  assert.equal(userDonations.status, 403, JSON.stringify(userDonations.data));
+  assert.equal(userDonations.status, 200, JSON.stringify(userDonations.data));
+  assert.equal(userDonations.data.summary, null);
+  assert.ok(userDonations.data.data.every((row) => row.amount === undefined));
+
+  const userDonationStats = await request('GET', '/donations/stats');
+  assert.equal(userDonationStats.status, 403, JSON.stringify(userDonationStats.data));
 
   const userBackup = await request('GET', '/backup');
   assert.equal(userBackup.status, 403, JSON.stringify(userBackup.data));
